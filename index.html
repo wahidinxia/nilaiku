@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Admin - Setting Soal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #764ba2;
+        }
+        .soal-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        .hidden {
+            display: none;
+        }
+        .nav-buttons {
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Admin - Setting Soal</h1>
+        
+        <div id="admin-section">
+            <div class="form-group">
+                <label for="jumlahSoal">Jumlah Soal:</label>
+                <input type="number" id="jumlahSoal" min="1" max="100" value="10">
+            </div>
+            
+            <button onclick="generateSoalForm()">Generate Form Soal</button>
+            
+            <div id="soal-container" class="hidden">
+                <h3>Setting Kunci Jawaban</h3>
+                <div id="soal-list"></div>
+                <div class="nav-buttons">
+                    <button onclick="saveAdminSettings()">Simpan Pengaturan</button>
+                    <button onclick="goToFormSiswa()">Lanjut ke Form Siswa</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function generateSoalForm() {
+            const jumlahSoal = parseInt(document.getElementById('jumlahSoal').value);
+            const soalList = document.getElementById('soal-list');
+            const soalContainer = document.getElementById('soal-container');
+            
+            soalList.innerHTML = '';
+            
+            for (let i = 1; i <= jumlahSoal; i++) {
+                const soalDiv = document.createElement('div');
+                soalDiv.className = 'soal-item';
+                soalDiv.innerHTML = `
+                    <label>Soal ${i} - Kunci Jawaban:</label>
+                    <select id="kunci-soal-${i}">
+                        <option value="a">A</option>
+                        <option value="b">B</option>
+                        <option value="c">C</option>
+                        <option value="d">D</option>
+                        <option value="e">E</option>
+                    </select>
+                `;
+                soalList.appendChild(soalDiv);
+            }
+            
+            soalContainer.classList.remove('hidden');
+        }
+
+        function saveAdminSettings() {
+            const jumlahSoal = parseInt(document.getElementById('jumlahSoal').value);
+            const kunciJawaban = [];
+            
+            for (let i = 1; i <= jumlahSoal; i++) {
+                kunciJawaban.push({
+                    soal: i,
+                    kunci: document.getElementById(`kunci-soal-${i}`).value
+                });
+            }
+            
+            // Simpan ke localStorage
+            localStorage.setItem('adminSettings', JSON.stringify({
+                jumlahSoal: jumlahSoal,
+                kunciJawaban: kunciJawaban,
+                timestamp: new Date().toISOString()
+            }));
+            
+            alert('Pengaturan admin berhasil disimpan!');
+        }
+
+        function goToFormSiswa() {
+            window.location.href = 'form.html';
+        }
+
+        // Load existing settings if any
+        window.onload = function() {
+            const savedSettings = localStorage.getItem('adminSettings');
+            if (savedSettings) {
+                const settings = JSON.parse(savedSettings);
+                document.getElementById('jumlahSoal').value = settings.jumlahSoal;
+                generateSoalForm();
+                
+                // Set kunci jawaban yang sudah disimpan
+                settings.kunciJawaban.forEach(item => {
+                    const select = document.getElementById(`kunci-soal-${item.soal}`);
+                    if (select) select.value = item.kunci;
+                });
+            }
+        }
+    </script>
+</body>
+</html>

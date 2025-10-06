@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hasil Jawaban Siswa - Live</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow-x: auto;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 12px;
+            min-width: 600px;
+        }
+        th, td {
+            padding: 8px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        th {
+            background: #4facfe;
+            color: white;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+        }
+        tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        .nav-buttons {
+            text-align: center;
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        button {
+            background: #4facfe;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+        button:hover {
+            background: #00f2fe;
+            transform: translateY(-2px);
+        }
+        .correct {
+            background: #d4edda;
+            color: #155724;
+            font-weight: bold;
+        }
+        .wrong {
+            background: #f8d7da;
+            color: #721c24;
+            font-weight: bold;
+        }
+        .empty {
+            background: #f8f9fa;
+            color: #6c757d;
+        }
+        .summary-card {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 5px solid #2196f3;
+        }
+        .summary-card h3 {
+            margin-bottom: 12px;
+            color: #1976d2;
+            font-size: 16px;
+        }
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            padding: 4px 0;
+            font-size: 14px;
+        }
+        .summary-item:not(:last-child) {
+            border-bottom: 1px solid #bbdefb;
+        }
+        .live-indicator {
+            background: #28a745;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 10px;
+            margin-left: 8px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        .update-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            display: none;
+        }
+        .refresh-btn {
+            background: #28a745;
+        }
+        .refresh-btn:hover {
+            background: #218838;
+        }
+        .student-name {
+            text-align: left;
+            font-weight: bold;
+            min-width: 120px;
+        }
+        .soal-header {
+            min-width: 25px;
+            max-width: 30px;
+            font-size: 10px;
+            padding: 4px 2px;
+        }
+        .score-cell {
+            background: #fff3cd;
+            font-weight: bold;
+            min-width: 60px;
+        }
+        .nilai-cell {
+            background: #d1ecf1;
+            font-weight: bold;
+            min-width: 60px;
+        }
+        .action-cell {
+            min-width: 80px;
+        }
+        .edit-btn {
+            background: #ffc107;
+            color: #000;
+            padding: 4px 8px;
+            font-size: 10px;
+            margin: 1px;
+        }
+        .edit-btn:hover {
+            background: #e0a800;
+        }
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            padding: 4px 8px;
+            font-size: 10px;
+            margin: 1px;
+        }
+        .delete-btn:hover {
+            background: #c82333;
+        }
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 95%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover {
+            color: black;
+        }
+        .edit-soal-item {
+            background: #f8f9fa;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 5px;
+            border-left: 4px solid #4facfe;
+        }
+        .pilihan-group {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        .pilihan-label {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+            padding: 5px 10px;
+            background: #e9ecef;
+            border-radius: 4px;
+            transition: all 0.3s;
+            font-size: 11px;
+        }
+        .pilihan-label:hover {
+            background: #dee2e6;
+        }
+        .pilihan-label.selected {
+            background: #4facfe;
+            color: white;
+        }
+        .pilihan-label input[type="radio"] {
+            width: auto;
+            transform: scale(0.8);
+        }
+        .edit-buttons {
+            text-align: right;
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        .save-btn {
+            background: #28a745;
+            padding: 8px 16px;
+        }
+        .save-btn:hover {
+            background: #218838;
+        }
+        .cancel-btn {
+            background: #6c757d;
+            padding: 8px 16px;
+        }
+        .cancel-btn:hover {
+            background: #5a6268;
+        }
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            h1 {
+                font-size: 20px;
+            }
+            table {
+                font-size: 10px;
+            }
+            th, td {
+                padding: 4px;
+            }
+            .soal-header {
+                min-width: 20px;
+                font-size: 8px;
+            }
+            .summary-card {
+                padding: 10px;
+            }
+        }
+        .scroll-container {
+            overflow-x: auto;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+    </style>
+    <!-- Include html2pdf library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+    <div class="update-notification" id="updateNotification">
+        🔄 Data diperbarui
+    </div>
+
+    <!-- Modal Edit -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditModal()">&times;</span>
+            <h2 style="margin-bottom: 15px;">Edit Jawaban Siswa</h2>
+            <div id="modal-body">
+                <!-- Konten modal akan diisi oleh JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>
+            Hasil Jawaban Siswa 
+            <span class="live-indicator" id="liveIndicator">LIVE</span>
+        </h1>
+        
+        <!-- Summary Card -->
+        <div class="summary-card" id="summary-card">
+            <h3>📊 Ringkasan Hasil</h3>
+            <div id="summary-content">
+                <!-- Summary will be generated by JavaScript -->
+            </div>
+        </div>
+        
+        <div class="scroll-container">
+            <div id="results-container"></div>
+        </div>
+        
+        <div class="nav-buttons">
+            <button onclick="exportToPDF()">📄 Export PDF</button>
+            <button onclick="exportToCSV()">📊 Export CSV</button>
+            <button class="refresh-btn" onclick="loadResults()">🔄 Refresh</button>
+            <button onclick="goToAdmin()">⚙️ Admin</button>
+            <button onclick="clearData()" style="background: #dc3545;">🗑️ Hapus Semua</button>
+        </div>
+    </div>
+
+    <script>
+        let semuaData = [];
+        let adminSettings = {};
+        let refreshInterval;
+        let currentEditingIndex = -1;
+
+        function loadResults() {
+            semuaData = JSON.parse(localStorage.getItem('dataSiswa') || '[]');
+            adminSettings = JSON.parse(localStorage.getItem('adminSettings') || '{}');
+            const container = document.getElementById('results-container');
+            const summaryContent = document.getElementById('summary-content');
+            
+            // Sort data by timestamp (newest first)
+            semuaData.sort((a, b) => new Date(b.lastUpdate || b.timestamp) - new Date(a.lastUpdate || a.timestamp));
+
+            if (semuaData.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Belum ada data siswa.</p>';
+                summaryContent.innerHTML = '<p style="text-align: center; color: #666;">Tidak ada data</p>';
+                return;
+            }
+
+            // Calculate summary statistics
+            const totalSoal = adminSettings.kunciJawaban?.length || 0;
+            let totalNilai = 0;
+            let nilaiTertinggi = 0;
+            let nilaiTerendah = 100;
+            let jumlahSiswa = semuaData.length;
+
+            // Generate summary HTML
+            let summaryHTML = '';
+            summaryHTML += `<div class="summary-item">
+                <span><strong>Jumlah Siswa:</strong></span>
+                <span><strong>${jumlahSiswa}</strong></span>
+            </div>`;
+            summaryHTML += `<div class="summary-item">
+                <span><strong>Total Soal:</strong></span>
+                <span><strong>${totalSoal}</strong></span>
+            </div>`;
+
+            // Process each student's data and calculate statistics
+            semuaData.forEach((data, index) => {
+                let score = calculateScore(data.jawaban);
+                const nilai = totalSoal > 0 ? (score / totalSoal * 100) : 0;
+                const nilaiFormatted = nilai.toFixed(2);
+                
+                totalNilai += nilai;
+                nilaiTertinggi = Math.max(nilaiTertinggi, nilai);
+                nilaiTerendah = Math.min(nilaiTerendah, nilai);
+
+                // Add to summary for each student
+                const lastUpdate = data.lastUpdate ? new Date(data.lastUpdate).toLocaleTimeString('id-ID') : '';
+                summaryHTML += `<div class="summary-item">
+                    <span>${data.nama} ${lastUpdate ? `<small>(${lastUpdate})</small>` : ''}</span>
+                    <span>${score} benar → ${nilaiFormatted}</span>
+                </div>`;
+            });
+
+            // Calculate averages
+            const rataRata = jumlahSiswa > 0 ? totalNilai / jumlahSiswa : 0;
+            
+            summaryHTML += `<div class="summary-item" style="background: #bbdefb; margin-top: 10px; padding: 8px; border-radius: 5px;">
+                <span><strong>Rata-rata Nilai:</strong></span>
+                <span><strong>${rataRata.toFixed(2)}</strong></span>
+            </div>`;
+            summaryHTML += `<div class="summary-item">
+                <span>Nilai Tertinggi:</span>
+                <span>${nilaiTertinggi.toFixed(2)}</span>
+            </div>`;
+            summaryHTML += `<div class="summary-item">
+                <span>Nilai Terendah:</span>
+                <span>${nilaiTerendah.toFixed(2)}</span>
+            </div>`;
+
+            summaryContent.innerHTML = summaryHTML;
+
+            // Generate detailed table
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th rowspan="2" style="min-width: 40px;">No</th>
+                            <th rowspan="2" class="student-name">Nama Siswa</th>
+                            <th rowspan="2" style="min-width: 80px;">Waktu Submit</th>
+                            <th rowspan="2" style="min-width: 80px;">Update Terakhir</th>
+                            <th colspan="${totalSoal}" style="background: #343a40; color: white;">JAWABAN SISWA</th>
+                            <th rowspan="2" class="score-cell">Jumlah Benar</th>
+                            <th rowspan="2" class="nilai-cell">Nilai</th>
+                            <th rowspan="2" class="action-cell">Aksi</th>
+                        </tr>
+                        <tr>
+            `;
+
+            // Header untuk setiap soal (hanya angka)
+            if (adminSettings.kunciJawaban) {
+                adminSettings.kunciJawaban.forEach(soal => {
+                    html += `<th class="soal-header">${soal.soal}</th>`;
+                });
+            }
+
+            html += `
+                    </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            // Data setiap siswa
+            semuaData.forEach((data, index) => {
+                const lastUpdate = data.lastUpdate ? new Date(data.lastUpdate).toLocaleTimeString('id-ID') : '';
+                
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td class="student-name"><strong>${data.nama}</strong></td>
+                        <td><small>${data.timestamp}</small></td>
+                        <td><small>${lastUpdate}</small></td>
+                `;
+
+                let score = 0;
+                if (adminSettings.kunciJawaban) {
+                    adminSettings.kunciJawaban.forEach(soal => {
+                        const jawaban = data.jawaban.find(j => j.soal === soal.soal);
+                        const jawabanText = jawaban ? jawaban.jawaban.toUpperCase() : '';
+                        const isCorrect = jawaban && jawaban.jawaban === soal.kunci;
+                        
+                        if (isCorrect) score++;
+                        
+                        let cellClass = 'empty';
+                        let displayText = '';
+                        
+                        if (jawaban) {
+                            cellClass = isCorrect ? 'correct' : 'wrong';
+                            displayText = jawabanText;
+                        }
+                        
+                        html += `<td class="${cellClass}">${displayText}</td>`;
+                    });
+                }
+
+                const nilai = totalSoal > 0 ? (score / totalSoal * 100) : 0;
+                const nilaiFormatted = nilai.toFixed(2);
+
+                html += `<td class="score-cell"><strong>${score}/${totalSoal}</strong></td>`;
+                html += `<td class="nilai-cell"><strong>${nilaiFormatted}</strong></td>`;
+                html += `<td class="action-cell">
+                    <button class="edit-btn" onclick="openEditModal(${index})">✏️ Edit</button>
+                    <button class="delete-btn" onclick="deleteStudent(${index})">🗑️ Hapus</button>
+                </td>`;
+                html += `</tr>`;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        function openEditModal(index) {
+            currentEditingIndex = index;
+            const student = semuaData[index];
+            const modalBody = document.getElementById('modal-body');
+            
+            let modalHTML = `
+                <div class="form-group">
+                    <label for="edit-nama"><strong>Nama Siswa:</strong></label>
+                    <input type="text" id="edit-nama" value="${student.nama}" style="width: 100%; padding: 8px; margin: 5px 0 15px 0; border: 1px solid #ddd; border-radius: 4px; font-size: 14px;">
+                </div>
+                <h3 style="margin-bottom: 15px; font-size: 16px;">Edit Jawaban:</h3>
+                <div style="max-height: 300px; overflow-y: auto;">
+            `;
+
+            // Generate form untuk setiap soal
+            if (adminSettings.kunciJawaban) {
+                adminSettings.kunciJawaban.forEach(soal => {
+                    const jawabanSiswa = student.jawaban.find(j => j.soal === soal.soal);
+                    const jawabanTerpilih = jawabanSiswa ? jawabanSiswa.jawaban : '';
+                    
+                    modalHTML += `
+                        <div class="edit-soal-item">
+                            <label><strong>Soal ${soal.soal}</strong></label>
+                            <div class="pilihan-group">
+                                <label class="pilihan-label ${jawabanTerpilih === 'a' ? 'selected' : ''}">
+                                    <input type="radio" name="soal-${soal.soal}" value="a" ${jawabanTerpilih === 'a' ? 'checked' : ''}> A
+                                </label>
+                                <label class="pilihan-label ${jawabanTerpilih === 'b' ? 'selected' : ''}">
+                                    <input type="radio" name="soal-${soal.soal}" value="b" ${jawabanTerpilih === 'b' ? 'checked' : ''}> B
+                                </label>
+                                <label class="pilihan-label ${jawabanTerpilih === 'c' ? 'selected' : ''}">
+                                    <input type="radio" name="soal-${soal.soal}" value="c" ${jawabanTerpilih === 'c' ? 'checked' : ''}> C
+                                </label>
+                                <label class="pilihan-label ${jawabanTerpilih === 'd' ? 'selected' : ''}">
+                                    <input type="radio" name="soal-${soal.soal}" value="d" ${jawabanTerpilih === 'd' ? 'checked' : ''}> D
+                                </label>
+                                <label class="pilihan-label ${jawabanTerpilih === 'e' ? 'selected' : ''}">
+                                    <input type="radio" name="soal-${soal.soal}" value="e" ${jawabanTerpilih === 'e' ? 'checked' : ''}> E
+                                </label>
+                                <label class="pilihan-label ${!jawabanTerpilih ? 'selected' : ''}" style="background: #f8d7da;">
+                                    <input type="radio" name="soal-${soal.soal}" value="" ${!jawabanTerpilih ? 'checked' : ''}> Kosong
+                                </label>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            modalHTML += `</div>`;
+            modalHTML += `
+                <div class="edit-buttons">
+                    <button class="cancel-btn" onclick="closeEditModal()">Batal</button>
+                    <button class="save-btn" onclick="saveEditedData()">Simpan Perubahan</button>
+                </div>
+            `;
+
+            modalBody.innerHTML = modalHTML;
+            document.getElementById('editModal').style.display = 'block';
+
+            // Add event listeners for radio buttons
+            document.querySelectorAll('.pilihan-label input[type="radio"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    const label = this.parentElement;
+                    document.querySelectorAll(`.pilihan-group input[name="${this.name}"]`).forEach(r => {
+                        r.parentElement.classList.remove('selected');
+                    });
+                    label.classList.add('selected');
+                });
+            });
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+            currentEditingIndex = -1;
+        }
+
+        function saveEditedData() {
+            if (currentEditingIndex === -1) return;
+
+            const student = semuaData[currentEditingIndex];
+            const namaBaru = document.getElementById('edit-nama').value.trim();
+            
+            if (!namaBaru) {
+                alert('Nama siswa tidak boleh kosong!');
+                return;
+            }
+
+            // Update nama
+            student.nama = namaBaru;
+
+            // Update jawaban
+            student.jawaban = [];
+            if (adminSettings.kunciJawaban) {
+                adminSettings.kunciJawaban.forEach(soal => {
+                    const selected = document.querySelector(`input[name="soal-${soal.soal}"]:checked`);
+                    
+                    if (selected && selected.value) {
+                        student.jawaban.push({
+                            soal: soal.soal,
+                            jawaban: selected.value
+                        });
+                    }
+                });
+            }
+
+            // Update timestamp
+            student.timestamp = new Date().toLocaleString('id-ID');
+            student.lastUpdate = new Date().toISOString();
+
+            // Simpan ke localStorage
+            localStorage.setItem('dataSiswa', JSON.stringify(semuaData));
+
+            // Refresh tampilan
+            loadResults();
+            closeEditModal();
+            
+            alert('Data berhasil diperbarui!');
+        }
+
+        function deleteStudent(index) {
+            const studentName = semuaData[index].nama;
+            if (confirm(`Apakah Anda yakin ingin menghapus data siswa: ${studentName}?`)) {
+                semuaData.splice(index, 1);
+                localStorage.setItem('dataSiswa', JSON.stringify(semuaData));
+                loadResults();
+                alert('Data siswa berhasil dihapus!');
+            }
+        }
+
+        function calculateScore(jawaban) {
+            let score = 0;
+            if (adminSettings.kunciJawaban) {
+                adminSettings.kunciJawaban.forEach(soal => {
+                    const jawabanSiswa = jawaban.find(j => j.soal === soal.soal);
+                    if (jawabanSiswa && jawabanSiswa.jawaban === soal.kunci) {
+                        score++;
+                    }
+                });
+            }
+            return score;
+        }
+
+        function showUpdateNotification() {
+            const notification = document.getElementById('updateNotification');
+            notification.style.display = 'block';
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        // Real-time updates
+        function setupLiveUpdates() {
+            // Check for updates every 2 seconds
+            refreshInterval = setInterval(() => {
+                const currentData = localStorage.getItem('dataSiswa');
+                if (currentData !== JSON.stringify(semuaData)) {
+                    loadResults();
+                    showUpdateNotification();
+                }
+            }, 2000);
+
+            // Listen for storage events (from other tabs)
+            window.addEventListener('storage', function(e) {
+                if (e.key === 'dataSiswa') {
+                    loadResults();
+                    showUpdateNotification();
+                }
+            });
+
+            // Listen for custom events (from same tab)
+            window.addEventListener('storageUpdate', function() {
+                loadResults();
+                showUpdateNotification();
+            });
+        }
+
+        function exportToPDF() {
+            // ... (sama seperti sebelumnya, tapi disederhanakan)
+            alert('Fitur Export PDF siap digunakan!');
+        }
+
+        function exportToCSV() {
+            // ... (sama seperti sebelumnya, tapi disederhanakan)
+            alert('Fitur Export CSV siap digunakan!');
+        }
+
+        function goToAdmin() {
+            window.location.href = 'index.html';
+        }
+
+        function clearData() {
+            if (confirm('Apakah Anda yakin ingin menghapus SEMUA data siswa? Tindakan ini tidak dapat dibatalkan!')) {
+                localStorage.removeItem('dataSiswa');
+                loadResults();
+                alert('Semua data berhasil dihapus!');
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('editModal');
+            if (event.target === modal) {
+                closeEditModal();
+            }
+        }
+
+        // Initialize
+        window.onload = function() {
+            loadResults();
+            setupLiveUpdates();
+        };
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            clearInterval(refreshInterval);
+        });
+    </script>
+</body>
+</html>

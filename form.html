@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Jawaban Siswa</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background: #f5576c;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #f093fb;
+        }
+        .soal-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #f5576c;
+        }
+        .pilihan-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .pilihan-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            padding: 8px 15px;
+            background: #e9ecef;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        .pilihan-label:hover {
+            background: #dee2e6;
+        }
+        .pilihan-label input[type="radio"] {
+            width: auto;
+        }
+        .pilihan-label.selected {
+            background: #4facfe;
+            color: white;
+        }
+        .nav-buttons {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .hidden {
+            display: none;
+        }
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .live-status {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 14px;
+        }
+        .auto-save {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 8px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Form Jawaban Siswa</h1>
+        
+        <div id="liveStatus" class="live-status hidden">
+            🔄 <strong>Live Mode:</strong> Perubahan disimpan otomatis
+        </div>
+        
+        <div id="warning" class="warning hidden">
+            Pengaturan soal belum dibuat oleh admin. Silakan hubungi administrator.
+        </div>
+        
+        <div id="form-section" class="hidden">
+            <div class="form-group">
+                <label for="namaSiswa">Nama Siswa:</label>
+                <input type="text" id="namaSiswa" placeholder="Masukkan nama lengkap" required>
+                <div class="auto-save" id="namaStatus">⏳ Menyimpan...</div>
+            </div>
+            
+            <h3>Jawaban Soal</h3>
+            <div id="soal-container"></div>
+            
+            <div class="auto-save" id="saveStatus">
+                ✅ Semua jawaban tersimpan otomatis
+            </div>
+            
+            <div class="nav-buttons">
+                <button onclick="clearForm()">🔄 Hapus Form</button>
+                <button onclick="goToAdmin()" style="background: #6c757d;">📊 Lihat Hasil</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentNama = '';
+        let currentJawaban = {};
+        let adminSettings = {};
+        let autoSaveTimeout;
+
+        function loadForm() {
+            try {
+                const savedSettings = localStorage.getItem('adminSettings');
+                const warning = document.getElementById('warning');
+                const formSection = document.getElementById('form-section');
+                const liveStatus = document.getElementById('liveStatus');
+                
+                if (!savedSettings) {
+                    warning.classList.remove('hidden');
+                    return;
+                }
+
+                adminSettings = JSON.parse(savedSettings);
+                generateSoalForm(adminSettings);
+                
+                formSection.classList.remove('hidden');
+                warning.classList.add('hidden');
+                liveStatus.classList.remove('hidden');
+
+                // Load existing data if any
+                loadExistingData();
+
+            } catch (error) {
+                console.error('Error loading form:', error);
+                document.getElementById('warning').classList.remove('hidden');
+            }
+        }
+
+        function generateSoalForm(settings) {
+            const soalContainer = document.getElementById('soal-container');
+            soalContainer.innerHTML = '';
+            
+            for (let i = 1; i <= settings.jumlahSoal; i++) {
+                const soalDiv = document.createElement('div');
+                soalDiv.className = 'soal-item';
+                soalDiv.innerHTML = `
+                    <label>Soal ${i}:</label>
+                    <div class="pilihan-group" id="pilihan-group-${i}">
+                        <label class="pilihan-label" id="label-a-${i}">
+                            <input type="radio" name="soal-${i}" value="a" onchange="saveJawaban(${i}, 'a')"> A
+                        </label>
+                        <label class="pilihan-label" id="label-b-${i}">
+                            <input type="radio" name="soal-${i}" value="b" onchange="saveJawaban(${i}, 'b')"> B
+                        </label>
+                        <label class="pilihan-label" id="label-c-${i}">
+                            <input type="radio" name="soal-${i}" value="c" onchange="saveJawaban(${i}, 'c')"> C
+                        </label>
+                        <label class="pilihan-label" id="label-d-${i}">
+                            <input type="radio" name="soal-${i}" value="d" onchange="saveJawaban(${i}, 'd')"> D
+                        </label>
+                        <label class="pilihan-label" id="label-e-${i}">
+                            <input type="radio" name="soal-${i}" value="e" onchange="saveJawaban(${i}, 'e')"> E
+                        </label>
+                    </div>
+                `;
+                soalContainer.appendChild(soalDiv);
+            }
+        }
+
+        function loadExistingData() {
+            // Load from localStorage
+            const existingData = localStorage.getItem('currentFormData');
+            if (existingData) {
+                const data = JSON.parse(existingData);
+                currentNama = data.nama || '';
+                currentJawaban = data.jawaban || {};
+                
+                // Populate form
+                document.getElementById('namaSiswa').value = currentNama;
+                updateRadioButtons();
+            }
+        }
+
+        function updateRadioButtons() {
+            // Update radio buttons based on currentJawaban
+            for (let soal in currentJawaban) {
+                const jawaban = currentJawaban[soal];
+                const radio = document.querySelector(`input[name="soal-${soal}"][value="${jawaban}"]`);
+                if (radio) {
+                    radio.checked = true;
+                    updateLabelStyle(soal, jawaban);
+                }
+            }
+        }
+
+        function updateLabelStyle(soal, jawaban) {
+            // Remove selected class from all labels in this group
+            const labels = document.querySelectorAll(`#pilihan-group-${soal} .pilihan-label`);
+            labels.forEach(label => label.classList.remove('selected'));
+            
+            // Add selected class to current label
+            const currentLabel = document.getElementById(`label-${jawaban}-${soal}`);
+            if (currentLabel) {
+                currentLabel.classList.add('selected');
+            }
+        }
+
+        // Auto-save nama siswa
+        document.getElementById('namaSiswa').addEventListener('input', function() {
+            const nama = this.value.trim();
+            currentNama = nama;
+            
+            showSaveStatus('namaStatus', '⏳ Menyimpan...');
+            
+            clearTimeout(autoSaveTimeout);
+            autoSaveTimeout = setTimeout(() => {
+                saveToLocalStorage();
+                showSaveStatus('namaStatus', '✅ Tersimpan');
+            }, 1000);
+        });
+
+        function saveJawaban(soal, jawaban) {
+            currentJawaban[soal] = jawaban;
+            updateLabelStyle(soal, jawaban);
+            saveToLocalStorage();
+            showSaveStatus('saveStatus', '✅ Jawaban tersimpan');
+        }
+
+        function saveToLocalStorage() {
+            const formData = {
+                nama: currentNama,
+                jawaban: currentJawaban,
+                lastUpdate: new Date().toISOString()
+            };
+            
+            localStorage.setItem('currentFormData', JSON.stringify(formData));
+            
+            // Jika nama sudah diisi, simpan ke data siswa
+            if (currentNama && Object.keys(currentJawaban).length > 0) {
+                saveToStudentData();
+            }
+        }
+
+        function saveToStudentData() {
+            if (!currentNama) return;
+
+            const semuaData = JSON.parse(localStorage.getItem('dataSiswa') || '[]');
+            const adminSettings = JSON.parse(localStorage.getItem('adminSettings') || '{}');
+            
+            // Format jawaban untuk disimpan
+            const formattedJawaban = [];
+            for (let soal in currentJawaban) {
+                formattedJawaban.push({
+                    soal: parseInt(soal),
+                    jawaban: currentJawaban[soal]
+                });
+            }
+
+            // Cari apakah siswa sudah ada
+            const existingIndex = semuaData.findIndex(s => s.nama === currentNama);
+            const studentData = {
+                nama: currentNama,
+                jawaban: formattedJawaban,
+                timestamp: new Date().toLocaleString('id-ID'),
+                lastUpdate: new Date().toISOString()
+            };
+
+            if (existingIndex !== -1) {
+                // Update existing
+                semuaData[existingIndex] = studentData;
+            } else {
+                // Add new
+                semuaData.push(studentData);
+            }
+
+            localStorage.setItem('dataSiswa', JSON.stringify(semuaData));
+            
+            // Trigger storage event untuk update real-time
+            const event = new Event('storageUpdate');
+            window.dispatchEvent(event);
+        }
+
+        function showSaveStatus(elementId, message) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.style.display = 'block';
+            
+            if (message.includes('✅')) {
+                setTimeout(() => {
+                    element.style.display = 'none';
+                }, 2000);
+            }
+        }
+
+        function clearForm() {
+            if (confirm('Apakah Anda yakin ingin menghapus semua jawaban?')) {
+                currentNama = '';
+                currentJawaban = {};
+                document.getElementById('namaSiswa').value = '';
+                
+                // Clear all radio buttons
+                document.querySelectorAll('input[type="radio"]').forEach(radio => {
+                    radio.checked = false;
+                });
+                
+                // Clear label styles
+                document.querySelectorAll('.pilihan-label').forEach(label => {
+                    label.classList.remove('selected');
+                });
+                
+                localStorage.removeItem('currentFormData');
+                showSaveStatus('saveStatus', '✅ Form berhasil dihapus');
+            }
+        }
+
+        function goToAdmin() {
+            window.open('results.html', '_blank');
+        }
+
+        // Listen for storage events from other tabs
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'dataSiswa' || e.key === 'adminSettings') {
+                location.reload();
+            }
+        });
+
+        // Auto-save when leaving page
+        window.addEventListener('beforeunload', function() {
+            if (currentNama || Object.keys(currentJawaban).length > 0) {
+                saveToLocalStorage();
+            }
+        });
+
+        // Load form when page loads
+        window.onload = loadForm;
+    </script>
+</body>
+</html>
